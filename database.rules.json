@@ -1,0 +1,45 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$room": {
+        ".read": "auth != null && data.child('owner').val() === auth.uid",
+        ".write": "auth != null && data.child('owner').val() === auth.uid",
+        ".validate": "$room.length === 20 && $room.matches(/^[A-HJKMNP-Z2-9]+$/)",
+
+        "owner": {
+          ".read": "auth != null",
+          ".write": "auth != null && !data.exists() && newData.val() === auth.uid",
+          ".validate": "!newData.exists() || newData.isString()"
+        },
+
+        "status": {
+          ".read": "auth != null"
+        },
+
+        "viewers": {
+          "$slot": {
+            ".read": "auth != null",
+            ".write": "auth != null && ($slot === 'v1' || $slot === 'v2') && root.child('rooms').child($room).child('owner').exists() && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.child('uid').val() === auth.uid && (!newData.exists() || newData.child('uid').val() === auth.uid)))",
+            ".validate": "!newData.exists() || newData.hasChildren(['uid', 'session', 'at']) && newData.child('session').isString() && newData.child('session').val().length <= 40 && newData.child('at').isNumber()"
+          }
+        },
+
+        "signals": {
+          "$slot": {
+            "toCamera": {
+              ".write": "auth != null && root.child('rooms').child($room).child('viewers').child($slot).child('uid').val() === auth.uid",
+              "$msg": {
+                ".validate": "!newData.exists() || newData.hasChildren(['type', 'gen']) && newData.child('type').isString() && (!newData.child('sdp').exists() || (newData.child('sdp').isString() && newData.child('sdp').val().length < 20000))"
+              }
+            },
+            "toViewer": {
+              ".read": "auth != null && root.child('rooms').child($room).child('viewers').child($slot).child('uid').val() === auth.uid"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111418">
+  <meta name="referrer" content="no-referrer">
+  <title>Home Camera</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <button id="nav-home" class="link-btn" aria-label="Back to start">&larr; Home</button>
+    <h1>Home Camera</h1>
+  </header>
+
+  <!-- Shown when js/config.js has not been filled in -->
+  <section id="screen-setup" class="screen" hidden>
+    <h2>Setup needed</h2>
+    <p>Firebase is not configured yet. Open <code>js/config.js</code> and paste your Firebase web config.
+      See <b>README.md → Step 2</b>.</p>
+  </section>
+
+  <!-- Shown when the page is not HTTPS / localhost -->
+  <section id="screen-insecure" class="screen" hidden>
+    <h2>Needs HTTPS</h2>
+    <p>Browsers only allow the camera on secure pages. Open the <b>https://…github.io</b> link instead of an
+      <code>http://</code> address.</p>
+  </section>
+
+  <section id="screen-home" class="screen" hidden>
+    <p class="lead">What is this phone?</p>
+    <button id="go-camera" class="big primary">📷 Camera<br><small>the old phone at home</small></button>
+    <button id="go-viewer" class="big">👀 Viewer<br><small>watch from anywhere</small></button>
+    <button id="go-settings" class="mid">⚙️ Settings (TURN relay)</button>
+  </section>
+
+  <!-- ================= CAMERA ================= -->
+  <section id="screen-camera" class="screen" hidden>
+    <div id="cam-status" class="status" data-kind="busy">Not started</div>
+    <div class="video-box">
+      <video id="cam-preview" autoplay muted playsinline></video>
+    </div>
+    <div id="cam-error" class="error" hidden></div>
+
+    <div class="card">
+      <div class="label">Room code</div>
+      <div id="cam-code" class="code">—</div>
+      <div id="cam-link" class="small-text break"></div>
+      <div class="row">
+        <button id="cam-copy" class="mid">Copy link</button>
+        <button id="cam-share" class="mid">Share link</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label">Viewers (max 2)</div>
+      <ul id="cam-viewers" class="list"><li>None</li></ul>
+      <div id="cam-wake" class="small-text"></div>
+    </div>
+
+    <div class="row wrap">
+      <button id="cam-start" class="big primary">Start camera</button>
+      <button id="cam-torch" class="mid" hidden>Flashlight: off</button>
+      <button id="cam-record" class="mid" hidden>● Record here</button>
+      <button id="cam-saver" class="mid" hidden>Dark screen</button>
+    </div>
+    <div id="cam-recordings" class="recordings"></div>
+
+    <label class="check"><input type="checkbox" id="cam-autostart"> Start the camera automatically when this page opens</label>
+
+    <div class="row wrap danger-zone">
+      <button id="cam-newcode" class="mid danger" hidden>Remove viewers &amp; make new code</button>
+      <button id="cam-stop" class="mid" hidden>Stop camera</button>
+    </div>
+  </section>
+
+  <!-- ================= VIEWER ================= -->
+  <section id="screen-viewer" class="screen" hidden>
+    <form id="view-form" class="card">
+      <label class="label" for="view-code">Room code</label>
+      <input id="view-code" autocomplete="off" autocapitalize="characters" spellcheck="false"
+             placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" inputmode="text">
+      <button class="big primary" type="submit">Watch</button>
+    </form>
+
+    <div id="view-live" hidden>
+      <div id="view-status" class="status" data-kind="busy">Connecting…</div>
+      <div id="view-box" class="video-box">
+        <video id="view-video" autoplay muted playsinline></video>
+        <div id="view-overlay" class="overlay">Connecting…</div>
+      </div>
+      <div class="row wrap">
+        <button id="view-torch" class="mid" disabled>Flashlight: off</button>
+        <button id="view-record" class="mid">● Record</button>
+        <button id="view-full" class="mid">Full screen</button>
+      </div>
+      <div class="row">
+        <label class="label" for="view-quality">Quality</label>
+        <select id="view-quality">
+          <option value="low">Low (saves data)</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+      <div id="view-recordings" class="recordings"></div>
+      <button id="view-leave" class="mid">Stop watching</button>
+    </div>
+    <div id="view-error" class="error" hidden></div>
+  </section>
+
+  <!-- ================= SETTINGS ================= -->
+  <section id="screen-settings" class="screen" hidden>
+    <h2>TURN relay (optional but recommended)</h2>
+    <p class="small-text">Used only when the two phones can't connect directly (common on mobile data).
+      Stored only in this phone's browser, never in the website code. Set it on <b>both</b> phones.</p>
+
+    <div class="card">
+      <div class="label">Option A: TURN server (e.g. ExpressTURN)</div>
+      <label>TURN URL(s), one per line
+        <textarea id="set-turn-urls" rows="2" placeholder="turn:example.com:3478"></textarea></label>
+      <label>Username <input id="set-turn-user" autocomplete="off"></label>
+      <label>Password <input id="set-turn-pass" type="password" autocomplete="off"></label>
+    </div>
+
+    <div class="card">
+      <div class="label">Option B: Metered Open Relay</div>
+      <label>App domain <input id="set-metered-domain" placeholder="yourapp.metered.live" autocomplete="off"></label>
+      <label>API key <input id="set-metered-key" type="password" autocomplete="off"></label>
+    </div>
+
+    <div class="row wrap">
+      <button id="set-save" class="mid primary">Save</button>
+      <button id="set-test" class="mid">Test TURN</button>
+    </div>
+    <div id="set-result" class="status" data-kind="" hidden></div>
+  </section>
+
+  <div id="saver" hidden><span>Camera is running. Tap to show controls.</span></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
