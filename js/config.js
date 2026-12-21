@@ -7,7 +7,7 @@
 export const firebaseConfig = {
   apiKey: "AIzaSyDVqVl0sJS_4JTi4xZ-ST6MgAXfDI7TeMY",
   authDomain: "home-viewer-65b67.firebaseapp.com",
-  databaseURL: "home-viewer-65b67.firebasestorage.app",
+  databaseURL: "https://home-viewer-65b67-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "home-viewer-65b67",
   appId: "1:797868565425:web:734fde43f47636482f9390",
 };
