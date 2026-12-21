@@ -2,6 +2,9 @@
 // so your TURN password is not published in your public GitHub repository.
 import { STUN_SERVERS } from "./config.js";
 import { $, setStatus } from "./util.js";
+import {
+  loadTelegramSettings, saveTelegramSettings, testTelegram,
+} from "./telegram.js";
 
 const KEY = "hc.turn";
 
@@ -89,5 +92,34 @@ export function initSettingsScreen() {
     setStatus(result, "Testing TURN…", "busy");
     const r = await testTurn();
     setStatus(result, r.msg, r.ok ? "ok" : "error");
+  };
+
+  const telegram = {
+    botToken: $("#set-tg-token"),
+    chatId: $("#set-tg-chat"),
+  };
+  const telegramSaved = loadTelegramSettings();
+  for (const [k, el] of Object.entries(telegram)) el.value = telegramSaved[k] || "";
+  const telegramResult = $("#set-tg-result");
+
+  $("#set-tg-save").onclick = () => {
+    const data = {};
+    for (const [k, el] of Object.entries(telegram)) data[k] = el.value.trim();
+    saveTelegramSettings(data);
+    telegramResult.hidden = false;
+    setStatus(telegramResult, "Telegram settings saved on this phone.", "ok");
+  };
+
+  $("#set-tg-test").onclick = async () => {
+    $("#set-tg-save").onclick();
+    const data = loadTelegramSettings();
+    telegramResult.hidden = false;
+    setStatus(telegramResult, "Testing Telegram…", "busy");
+    try {
+      await testTelegram(data);
+      setStatus(telegramResult, "Telegram works: test message sent.", "ok");
+    } catch (e) {
+      setStatus(telegramResult, `Telegram failed: ${e.message}`, "error");
+    }
   };
 }

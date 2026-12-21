@@ -18,7 +18,7 @@ Old phone (Camera mode, home Wi-Fi)  ── encrypted WebRTC video ──►  Yo
   - keeps the screen awake
   - reconnects after Wi-Fi drops
   - can record locally
-  - detects people and sends browser notifications
+  - detects people and sends Telegram notifications
   - "Dark screen" mode
   - can start itself automatically when the page opens
 
@@ -154,12 +154,24 @@ You still need the Firebase config from Step 2.
 
 ## Human movement alerts
 
-On the camera phone, start the camera and tap **Enable browser alerts**. Allow notifications when Chrome asks.
+1. In Telegram, open **BotFather** and send `/newbot`. Choose a name and username ending in `bot`.
+2. Copy the bot token BotFather gives you.
+3. Open your new bot in Telegram and send it `/start`.
+4. Open this URL in a browser, replacing `<TOKEN>` with your bot token:
+   `https://api.telegram.org/bot<TOKEN>/getUpdates`
+5. Find the `chat.id` value in the JSON. For a private chat it is usually a positive number.
+6. On the **camera phone**, open **Settings → Telegram alerts**, enter the token and chat ID, then tap
+   **Test Telegram**.
+7. Start the camera and tap **Enable Telegram alerts**.
+
 The app downloads a person-detection model once, then checks the camera view roughly every 1.5 seconds.
 
 - The first person detected sends a notification.
 - Later person movement sends another notification, with a 30-second cooldown.
-- The camera page must remain open; browser notifications cannot work when the page is closed.
+- The camera page must remain open; the app cannot detect people when the page is closed.
+- Telegram notifications arrive on your Telegram app even when the viewer browser is closed.
+- The bot token is stored only in the camera phone's browser, not in the GitHub code. It is not as secure
+  as a server-side bot secret; don't share the phone/browser profile or its site data.
 - Detection uses the camera phone's processor and battery. It is not a security-grade alarm.
 - The model is loaded from jsDelivr. If that CDN is blocked, detection won't start.
 

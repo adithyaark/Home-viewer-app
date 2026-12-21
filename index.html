@@ -60,10 +60,10 @@
     </div>
 
     <div class="card">
-      <div class="label">Human movement alerts</div>
-      <p class="small-text">Detects a person in the camera view and sends a browser notification.
+      <div class="label">Human movement alerts via Telegram</div>
+      <p class="small-text">Detects a person and sends a Telegram message.
         The camera page must remain open.</p>
-      <button id="cam-human-alert" class="mid" hidden>Enable browser alerts</button>
+      <button id="cam-human-alert" class="mid" hidden>Enable Telegram alerts</button>
       <div id="cam-human-status" class="small-text"></div>
     </div>
 
@@ -119,6 +119,21 @@
 
   <!-- ================= SETTINGS ================= -->
   <section id="screen-settings" class="screen" hidden>
+    <h2>Telegram alerts</h2>
+    <p class="small-text">Configure this on the <b>camera phone</b>. The bot token is stored only in that
+      phone's browser and is not added to the website code.</p>
+
+    <div class="card">
+      <label>Bot token <input id="set-tg-token" type="password" autocomplete="off"
+        placeholder="123456789:ABC..."></label>
+      <label>Chat ID <input id="set-tg-chat" autocomplete="off" placeholder="123456789"></label>
+    </div>
+    <div class="row wrap">
+      <button id="set-tg-save" class="mid primary">Save Telegram</button>
+      <button id="set-tg-test" class="mid">Test Telegram</button>
+    </div>
+    <div id="set-tg-result" class="status" data-kind="" hidden></div>
+
     <h2>TURN relay (optional but recommended)</h2>
     <p class="small-text">Used only when the two phones can't connect directly (common on mobile data).
       Stored only in this phone's browser, never in the website code. Set it on <b>both</b> phones.</p>

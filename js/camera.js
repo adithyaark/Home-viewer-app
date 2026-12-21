@@ -5,6 +5,7 @@ import { getIceServers, hasTurn } from "./settings.js";
 import { Recorder } from "./recorder.js";
 import { ScreenAwake } from "./wakelock.js";
 import { HumanDetector } from "./detector.js";
+import { loadTelegramSettings, sendTelegramMessage } from "./telegram.js";
 import {
   $, newRoomCode, isValidCode, formatCode, viewerLink, randomId,
   setStatus, showError, sleep, connectionKind,
@@ -63,15 +64,9 @@ const humanDetector = new HumanDetector({
     if (now - lastHumanAlertAt < 30_000) return;
     lastHumanAlertAt = now;
     const body = entered ? "A person entered the camera view." : "A person moved in the camera view.";
-    try {
-      new Notification("Home Camera: person detected", {
-        body,
-        tag: "home-camera-person",
-        renotify: true,
-      });
-    } catch (e) {
-      showError(el.error, `Could not show the browser alert: ${e.message}`);
-    }
+    sendTelegramMessage(`Home Camera: ${body}`).catch((e) => {
+      showError(el.error, `Could not send Telegram alert: ${e.message}`);
+    });
   },
 });
 
@@ -376,11 +371,15 @@ export async function startCamera() {
   el.preview.srcObject = stream;
   watchTrack();
   wake.enable();
-  if (humanAlertsEnabled && "Notification" in window && Notification.permission === "granted") {
-    startHumanDetector();
-  } else if (humanAlertsEnabled) {
-    humanAlertsEnabled = false;
-    localStorage.setItem(HUMAN_ALERTS_KEY, "0");
+  if (humanAlertsEnabled) {
+    const telegram = loadTelegramSettings();
+    if (telegram.botToken && telegram.chatId) {
+      startHumanDetector();
+    } else {
+      humanAlertsEnabled = false;
+      localStorage.setItem(HUMAN_ALERTS_KEY, "0");
+      showError(el.error, "Configure Telegram bot token and chat ID in Settings before enabling alerts.");
+    }
   }
 
   try {
@@ -459,14 +458,9 @@ async function enableHumanAlerts() {
     render();
     return;
   }
-  if (!("Notification" in window)) {
-    showError(el.error, "Browser notifications aren't supported on this phone.");
-    return;
-  }
-  let permission = Notification.permission;
-  if (permission === "default") permission = await Notification.requestPermission();
-  if (permission !== "granted") {
-    showError(el.error, "Notification permission was denied. Allow notifications for this site in browser settings.");
+  const telegram = loadTelegramSettings();
+  if (!telegram.botToken || !telegram.chatId) {
+    showError(el.error, "Configure Telegram bot token and chat ID in Settings first.");
     return;
   }
   humanAlertsEnabled = true;
@@ -496,7 +490,7 @@ function render() {
   el.torch.hidden = !running || !torchSupported();
   el.torch.textContent = `Flashlight: ${torchOn ? "ON" : "off"}`;
   renderRecordButton();
-  el.humanAlert.textContent = humanAlertsEnabled ? "Disable human alerts" : "Enable browser alerts";
+  el.humanAlert.textContent = humanAlertsEnabled ? "Disable Telegram alerts" : "Enable Telegram alerts";
 
   if (room && running) {
     el.code.textContent = formatCode(room);
