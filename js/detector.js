@@ -55,7 +55,7 @@ export class HumanDetector {
     if (!this.active) return;
     try {
       if (this.video.readyState >= 2 && this.video.videoWidth && this.video.videoHeight) {
-        const predictions = await this.model.detect(this.video);
+        const predictions = await this.model.detect(this.video, 10, 0.35);
         this.process(predictions);
       }
     } catch (e) {
@@ -67,12 +67,13 @@ export class HumanDetector {
 
   process(predictions) {
     const person = predictions
-      .filter((p) => p.class === "person" && p.score >= 0.65)
+      .filter((p) => p.class === "person" && p.score >= 0.45)
       .sort((a, b) => b.score - a.score)[0];
 
     const now = Date.now();
     if (!person) {
       if (now - this.lastPersonAt > 5000) this.lastBox = null;
+      this.onStatus("No person detected");
       return;
     }
 
@@ -84,14 +85,17 @@ export class HumanDetector {
     };
     const entered = !this.lastBox || now - this.lastPersonAt > 5000;
     const moved = this.lastBox && (
-      Math.abs(box.cx - this.lastBox.cx) > 0.035 ||
-      Math.abs(box.cy - this.lastBox.cy) > 0.035 ||
-      Math.abs(box.area - this.lastBox.area) > 0.12
+      Math.abs(box.cx - this.lastBox.cx) > 0.018 ||
+      Math.abs(box.cy - this.lastBox.cy) > 0.018 ||
+      Math.abs(box.area - this.lastBox.area) > 0.04
     );
 
     if (entered || moved) {
       this.onPerson({ entered, moved, score: person.score });
     }
+    this.onStatus(
+      `Person ${Math.round(person.score * 100)}% • ${moved ? "movement" : "still"}`
+    );
     this.lastBox = box;
     this.lastPersonAt = now;
   }
