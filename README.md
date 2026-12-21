@@ -167,7 +167,7 @@ You still need the Firebase config from Step 2.
 The app downloads a person-detection model once, then checks the camera view roughly every 1.5 seconds.
 
 - The first person detected sends a notification.
-- Later person movement sends another notification, with a 30-second cooldown.
+- Later person movement sends another notification and a camera-frame photo, with a 30-second cooldown.
 - The camera page must remain open; the app cannot detect people when the page is closed.
 - Telegram notifications arrive on your Telegram app even when the viewer browser is closed.
 - The bot token is stored only in the camera phone's browser, not in the GitHub code. It is not as secure

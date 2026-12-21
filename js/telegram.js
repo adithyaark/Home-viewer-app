@@ -30,6 +30,20 @@ async function telegramRequest(token, method, body) {
   return result;
 }
 
+async function telegramUpload(token, method, form) {
+  const response = await fetch(endpoint(token, method), {
+    method: "POST",
+    body: form,
+  });
+  let result;
+  try { result = await response.json(); }
+  catch { throw new Error(`Telegram returned HTTP ${response.status}.`); }
+  if (!response.ok || !result.ok) {
+    throw new Error(result.description || `Telegram returned HTTP ${response.status}.`);
+  }
+  return result;
+}
+
 export async function sendTelegramMessage(text, settings = loadTelegramSettings()) {
   if (!settings.botToken || !settings.chatId) {
     throw new Error("Telegram bot token and chat ID are not configured.");
@@ -39,6 +53,17 @@ export async function sendTelegramMessage(text, settings = loadTelegramSettings(
     text,
     disable_web_page_preview: true,
   });
+}
+
+export async function sendTelegramPhoto(blob, caption, settings = loadTelegramSettings()) {
+  if (!settings.botToken || !settings.chatId) {
+    throw new Error("Telegram bot token and chat ID are not configured.");
+  }
+  const form = new FormData();
+  form.append("chat_id", settings.chatId);
+  form.append("caption", caption);
+  form.append("photo", blob, "home-camera.jpg");
+  await telegramUpload(settings.botToken, "sendPhoto", form);
 }
 
 export async function testTelegram(settings) {

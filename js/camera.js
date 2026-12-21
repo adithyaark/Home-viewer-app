@@ -5,7 +5,7 @@ import { getIceServers, hasTurn } from "./settings.js";
 import { Recorder } from "./recorder.js";
 import { ScreenAwake } from "./wakelock.js";
 import { HumanDetector } from "./detector.js";
-import { loadTelegramSettings, sendTelegramMessage } from "./telegram.js";
+import { loadTelegramSettings, sendTelegramPhoto } from "./telegram.js";
 import {
   $, newRoomCode, isValidCode, formatCode, viewerLink, randomId,
   setStatus, showError, sleep, connectionKind,
@@ -54,6 +54,26 @@ const recorder = new Recorder({
   onChange: () => renderRecordButton(),
 });
 
+async function captureCameraFrame() {
+  const video = el.preview;
+  if (!video?.videoWidth || !video?.videoHeight) {
+    throw new Error("Camera frame is not ready.");
+  }
+  const maxWidth = 1280;
+  const scale = Math.min(1, maxWidth / video.videoWidth);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(video.videoWidth * scale);
+  canvas.height = Math.round(video.videoHeight * scale);
+  canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => blob ? resolve(blob) : reject(new Error("Could not create camera image.")),
+      "image/jpeg",
+      0.75,
+    );
+  });
+}
+
 const humanDetector = new HumanDetector({
   video: document.querySelector("#cam-preview"),
   onStatus: (text) => {
@@ -64,9 +84,9 @@ const humanDetector = new HumanDetector({
     if (now - lastHumanAlertAt < 30_000) return;
     lastHumanAlertAt = now;
     const body = entered ? "A person entered the camera view." : "A person moved in the camera view.";
-    sendTelegramMessage(`Home Camera: ${body}`).catch((e) => {
-      showError(el.error, `Could not send Telegram alert: ${e.message}`);
-    });
+    captureCameraFrame()
+      .then((blob) => sendTelegramPhoto(blob, `Home Camera: ${body}`))
+      .catch((e) => showError(el.error, `Could not send Telegram photo: ${e.message}`));
   },
 });
 
