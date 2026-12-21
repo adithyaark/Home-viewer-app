@@ -18,6 +18,7 @@ Old phone (Camera mode, home Wi-Fi)  ── encrypted WebRTC video ──►  Yo
   - keeps the screen awake
   - reconnects after Wi-Fi drops
   - can record locally
+  - detects people and sends browser notifications
   - "Dark screen" mode
   - can start itself automatically when the page opens
 
@@ -150,6 +151,17 @@ You still need the Firebase config from Step 2.
    - If the gallery app won't play it, try VLC.
 7. **Background:** switch apps on the viewer, then come back. It should reconnect.
 8. **New code:** on the camera, tap **Remove viewers & make new code**. The viewer should show "The camera closed this room…", and the old link should stop working.
+
+## Human movement alerts
+
+On the camera phone, start the camera and tap **Enable browser alerts**. Allow notifications when Chrome asks.
+The app downloads a person-detection model once, then checks the camera view roughly every 1.5 seconds.
+
+- The first person detected sends a notification.
+- Later person movement sends another notification, with a 30-second cooldown.
+- The camera page must remain open; browser notifications cannot work when the page is closed.
+- Detection uses the camera phone's processor and battery. It is not a security-grade alarm.
+- The model is loaded from jsDelivr. If that CDN is blocked, detection won't start.
 
 ## Keep the camera phone running
 

@@ -4,6 +4,7 @@ import * as S from "./signaling.js";
 import { getIceServers, hasTurn } from "./settings.js";
 import { Recorder } from "./recorder.js";
 import { ScreenAwake } from "./wakelock.js";
+import { HumanDetector } from "./detector.js";
 import {
   $, newRoomCode, isValidCode, formatCode, viewerLink, randomId,
   setStatus, showError, sleep, connectionKind,
@@ -11,6 +12,7 @@ import {
 
 const ROOM_KEY = "hc.room";
 const AUTOSTART_KEY = "hc.autostart";
+const HUMAN_ALERTS_KEY = "hc.humanAlerts";
 const SLOTS = ["v1", "v2"];
 // Per-viewer video limits; the viewer picks one. (Bitrates are my estimates, tune if needed.)
 const QUALITY = {
@@ -28,6 +30,8 @@ let fbConnected = false;
 let torchOn = false;
 let unsubs = [];
 const peers = new Map(); // slot -> CameraPeer
+let humanAlertsEnabled = localStorage.getItem(HUMAN_ALERTS_KEY) === "1";
+let lastHumanAlertAt = 0;
 
 const el = {};
 const wake = new ScreenAwake((state) => {
@@ -47,6 +51,28 @@ const recorder = new Recorder({
   maxMinutes: 20,
   linksEl: document.querySelector("#cam-recordings"),
   onChange: () => renderRecordButton(),
+});
+
+const humanDetector = new HumanDetector({
+  video: document.querySelector("#cam-preview"),
+  onStatus: (text) => {
+    if (el.humanStatus) el.humanStatus.textContent = text;
+  },
+  onPerson: ({ entered, moved }) => {
+    const now = Date.now();
+    if (now - lastHumanAlertAt < 30_000) return;
+    lastHumanAlertAt = now;
+    const body = entered ? "A person entered the camera view." : "A person moved in the camera view.";
+    try {
+      new Notification("Home Camera: person detected", {
+        body,
+        tag: "home-camera-person",
+        renotify: true,
+      });
+    } catch (e) {
+      showError(el.error, `Could not show the browser alert: ${e.message}`);
+    }
+  },
 });
 
 // ---------------------------------------------------------------- camera hardware
@@ -350,6 +376,12 @@ export async function startCamera() {
   el.preview.srcObject = stream;
   watchTrack();
   wake.enable();
+  if (humanAlertsEnabled && "Notification" in window && Notification.permission === "granted") {
+    startHumanDetector();
+  } else if (humanAlertsEnabled) {
+    humanAlertsEnabled = false;
+    localStorage.setItem(HUMAN_ALERTS_KEY, "0");
+  }
 
   try {
     setStatus(el.status, "Connecting to signaling server…", "busy");
@@ -372,6 +404,7 @@ export async function startCamera() {
 
 export async function stopCamera() {
   running = false;
+  humanDetector.stop();
   recorder.stop();
   unsubscribeAll();
   if (db && room) {
@@ -416,15 +449,54 @@ function renderRecordButton() {
   }
 }
 
+async function enableHumanAlerts() {
+  if (!running) return;
+  if (humanAlertsEnabled) {
+    humanAlertsEnabled = false;
+    humanDetector.stop();
+    localStorage.setItem(HUMAN_ALERTS_KEY, "0");
+    el.humanStatus.textContent = "Human alerts disabled.";
+    render();
+    return;
+  }
+  if (!("Notification" in window)) {
+    showError(el.error, "Browser notifications aren't supported on this phone.");
+    return;
+  }
+  let permission = Notification.permission;
+  if (permission === "default") permission = await Notification.requestPermission();
+  if (permission !== "granted") {
+    showError(el.error, "Notification permission was denied. Allow notifications for this site in browser settings.");
+    return;
+  }
+  humanAlertsEnabled = true;
+  localStorage.setItem(HUMAN_ALERTS_KEY, "1");
+  render();
+  await startHumanDetector();
+}
+
+async function startHumanDetector() {
+  try {
+    await humanDetector.start();
+  } catch (e) {
+    humanAlertsEnabled = false;
+    localStorage.setItem(HUMAN_ALERTS_KEY, "0");
+    showError(el.error, `Human detection failed: ${e.message}`);
+    render();
+  }
+}
+
 function render() {
   if (!el.status) return;
   el.start.hidden = running;
   el.stop.hidden = !running;
   el.newcode.hidden = !running;
   el.saverBtn.hidden = !running;
+  el.humanAlert.hidden = !running;
   el.torch.hidden = !running || !torchSupported();
   el.torch.textContent = `Flashlight: ${torchOn ? "ON" : "off"}`;
   renderRecordButton();
+  el.humanAlert.textContent = humanAlertsEnabled ? "Disable human alerts" : "Enable browser alerts";
 
   if (room && running) {
     el.code.textContent = formatCode(room);
@@ -460,6 +532,7 @@ export function initCameraScreen() {
     code: $("#cam-code"), link: $("#cam-link"), viewers: $("#cam-viewers"), wake: $("#cam-wake"),
     start: $("#cam-start"), stop: $("#cam-stop"), torch: $("#cam-torch"), record: $("#cam-record"),
     saverBtn: $("#cam-saver"), newcode: $("#cam-newcode"), autostart: $("#cam-autostart"),
+    humanAlert: $("#cam-human-alert"), humanStatus: $("#cam-human-status"),
   });
 
   el.start.onclick = startCamera;
@@ -470,6 +543,7 @@ export function initCameraScreen() {
     try { recorder.active ? recorder.stop() : recorder.start(); }
     catch (e) { showError(el.error, e.message); }
   };
+  el.humanAlert.onclick = enableHumanAlerts;
   $("#cam-copy").onclick = async () => {
     if (!room) return;
     try { await navigator.clipboard.writeText(viewerLink(room)); $("#cam-copy").textContent = "Copied ✔"; }
